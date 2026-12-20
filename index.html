@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d1a16">
+<title>Vintage on Main · Square Import</title>
+<style>
+:root{
+  --bg:#f4efe6; --panel:#fffdf8; --ink:#1d1a16; --muted:#5f574c; --line:#d9cfbe;
+  --accent:#a8461f; --sel:#1d1a16; --ok:#2f7d4f; --warn:#b3261e;
+  --r:14px; --toph:60px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer;border:0;background:none}
+input,select,textarea{width:100%;padding:14px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:17px}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:90px;resize:vertical}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.app{max-width:1100px;margin:0 auto;padding:0 12px calc(24px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:20;background:var(--ink);color:#f4efe6;margin:0 -12px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;display:flex;align-items:center;gap:8px}
+.brand{font-weight:800;flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:4px}
+.tab{padding:0 14px;min-height:48px;border-radius:999px;color:#e3dbcd;font-weight:700;font-size:15px}
+.tab.on{background:#f4efe6;color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0}
+h2{margin:4px 0 8px;font-size:20px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1;min-width:140px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border-radius:12px;background:#e6dccb;font-weight:700;min-height:56px;text-align:center}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.danger{background:#f6dedb;color:var(--warn)}
+.btn.small{padding:8px 14px;font-size:15px}
+.btn:disabled{opacity:.35}
+.btn.block{width:100%}
+.seg{display:flex;background:#e6dccb;border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:52px;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.vendors{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.vbtn{padding:12px;border-radius:12px;background:#fff;border:2px solid var(--line);text-align:left;min-height:68px}
+.vbtn b{display:block;font-size:18px}
+.vbtn small{color:var(--muted)}
+.vbtn.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.vbtn.on small{color:#d8cfc0}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.warn{color:var(--warn)}
+.banner{background:#fbe3df;color:var(--warn);border:1px solid #efb7ae;border-radius:10px;padding:10px 12px;margin:10px 0;font-weight:600;font-size:14px}
+
+/* TAP SCREEN */
+.stats{position:sticky;top:var(--toph);z-index:15;background:var(--bg);margin:0 -12px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.stats-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.stats-top b{color:var(--ink);font-size:17px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 8px}
+.num small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.num b{font-size:18px;font-variant-numeric:tabular-nums}
+.sect{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 2px 6px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cat{min-height:60px;border-radius:12px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:15px;padding:4px;line-height:1.1}
+.cat.on{background:var(--sel);border-color:var(--sel);color:#fff;box-shadow:0 0 0 3px #f0a37f inset}
+.cat.m{border-left:6px solid #2f5f99}.cat.w{border-left:6px solid #a23a6c}.cat.o{border-left:6px solid #7a6a4c}
+.prices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.price{min-height:64px;border-radius:12px;background:var(--accent);color:#fff;font-weight:800;font-size:22px}
+.price.custom{background:var(--ink);font-size:17px}
+.price:active,.cat:active,.btn:active{filter:brightness(.85)}
+.prices.disabled .price{opacity:.35}
+.actions{display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:10px}
+.repeat{display:flex;align-items:stretch;gap:6px}
+.stepper{display:flex;align-items:center;background:#e6dccb;border-radius:12px}
+.stepper button{width:48px;height:56px;font-size:24px;font-weight:800}
+.stepper span{min-width:26px;text-align:center;font-weight:800;font-size:18px}
+.repeat .btn{flex:1;font-size:14px;line-height:1.15}
+.item{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:58px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:6px;width:100%;text-align:left}
+.item .main{flex:1;min-width:0}
+.item .nm{font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .sub{font-size:12px;color:var(--muted)}
+.item .sub .mono{color:var(--ink)}
+.item .pr{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right}
+.item .pr small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+@media (min-width:700px){
+  .cats{grid-template-columns:repeat(5,1fr)}
+  .prices{grid-template-columns:repeat(6,1fr)}
+  .cat{min-height:68px;font-size:16px}
+  .price{min-height:72px}
+}
+@media (min-width:1000px){
+  .tapgrid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+  .tapgrid .side{position:sticky;top:calc(var(--toph) + 110px);max-height:calc(100vh - var(--toph) - 130px);overflow:auto}
+}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pad button{min-height:64px;border-radius:12px;background:#e6dccb;font-size:26px;font-weight:700}
+.pad .go{background:var(--accent);color:#fff;font-size:20px}
+.display{font-size:42px;font-weight:800;text-align:right;padding:6px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
+.mini-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mini-cats .cat{min-height:56px;font-size:14px}
+.sel-ring{outline:4px solid var(--ink);outline-offset:2px}
+
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(160%);background:var(--ink);color:#fff;padding:6px 6px 6px 14px;border-radius:12px;z-index:60;display:flex;gap:10px;align-items:center;transition:transform .18s;max-width:94vw;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast button{color:#ffb38f;font-weight:800;min-height:48px;padding:0 12px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#e6dccb}
+.pill.open{background:#fde2d3;color:var(--accent)}
+.pill.done{background:#d8ecdf;color:var(--ok)}
+.maplist{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.maplist li{padding:3px 0}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">UNDO</button></div>
+<div id="modal"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= constants ================= */
+const LS_KEY = 'vom_square_import_v2';
+const CATS = ['M Tee','M Hoodie','M Pants','M Shorts','M Jeans','M Outerwear','M Sweater',
+  'W Tee','W Hoodie','W Pants','W Shorts','W Jeans','W Outerwear','W Sweater',
+  'Skirts','Shoes','Board Shorts','Accessories','Youth','High End'];
+const PRICES = [10,15,20,25,30,35,40,50,60,80,100];
+// Used only until you paste your own header row in Settings.
+const FALLBACK_HEADER = ['Token','Item Name','Variation Name','SKU','Description','Reporting Category','Price','Default Unit Cost','Taxable'];
+
+const DEFAULT_STATE = () => ({
+  v: 2,
+  vendors: [
+    {code:'01', name:'TJ Wholesale', short:'TJ'},
+    {code:'02', name:'Rose Bowl',    short:'RB'},
+    {code:'03', name:'Walk-in Buys', short:'WI'}
+  ],
+  lots: [],          // every batch: {id,vendorCode,lot,date,mode,flatCost,lotCost,items[],nextSeq,last,status,...}
+  activeId: null,    // the batch on the Tap screen
+  view: 'batch',
+  settings: { header: null },   // array of column names pasted from Square
+  ui: { cat: null, repeatN: 2 }
+});
+
+/* ================= storage ================= */
+let saveWarned = false;
+let S = load();
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const d = JSON.parse(raw), base = DEFAULT_STATE();
+      return Object.assign(base, d, {settings:Object.assign(base.settings, d.settings||{}), ui:Object.assign(base.ui, d.ui||{})});
+    }
+  }catch(e){
+    console.error(e);
+    setTimeout(()=>showSaveBanner('Could not read saved data on this device ('+e.message+'). Restore a backup in Settings.'), 0);
+  }
+  return DEFAULT_STATE();
+}
+function save(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify(S));
+    if(saveWarned){ saveWarned=false; const b=document.getElementById('saveBanner'); if(b) b.remove(); }
+    return true;
+  }catch(e){
+    if(!saveWarned){ saveWarned=true; showSaveBanner('⚠ Not saving! This browser blocked storage ('+e.message+'). Download a Backup or export your CSV now. Private browsing turns storage off.'); }
+    return false;
+  }
+}
+function showSaveBanner(msg){
+  let b = document.getElementById('saveBanner');
+  if(!b){ b=document.createElement('div'); b.id='saveBanner'; b.className='banner'; b.style.cssText='position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:70'; document.body.appendChild(b); }
+  b.textContent = msg;
+}
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2,'0');
+const pad4 = n => String(n).padStart(4,'0');
+const r2 = n => Math.round(n*100)/100;
+const money = n => '$' + r2(n).toFixed(2);
+const money0 = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const buzz = () => { try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} };
+const vendorBy = code => S.vendors.find(v => v.code === code);
+const vshort = lot => (vendorBy(lot.vendorCode)||{short:lot.vendorShort||lot.vendorCode}).short;
+const vname  = lot => (vendorBy(lot.vendorCode)||{name:lot.vendorName||''}).name;
+const active = () => S.lots.find(l => l.id === S.activeId) || null;
+const catClass = c => c.startsWith('M ') ? 'm' : c.startsWith('W ') ? 'w' : 'o';
+
+function nextLotFor(code){
+  const used = S.lots.filter(l => l.vendorCode === code).map(l => +l.lot);
+  const n = used.length ? Math.max(...used) + 1 : 1;
+  return n > 99 ? null : pad2(n);
+}
+/* SKU: VV + LL + NNNN, 8 digits */
+const sku = (lot, it) => lot.vendorCode + lot.lot + pad4(it.seq);
+/* Item Name: "<Category> <Short> <LL>-<NNNN>" */
+const itemName = (lot, it) => it.cat + ' ' + vshort(lot) + ' ' + lot.lot + '-' + pad4(it.seq);
+
+/* Unit costs aligned with lot.items. Lot mode uses largest-remainder rounding
+   so the item costs add up to the lot cost to the cent. */
+function unitCosts(lot){
+  const items = lot.items;
+  if(!items.length) return [];
+  if(lot.mode === 'flat') return items.map(() => r2(+lot.flatCost||0));
+  const total = items.reduce((a,i)=>a+i.price, 0);
+  const cents = Math.round((+lot.lotCost||0)*100);
+  if(!total) return items.map(()=>0);
+  const raw = items.map(i => i.price/total*cents);
+  const out = raw.map(Math.floor);
+  let left = cents - out.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-Math.floor(r), i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ out[i]++; left--; } });
+  return out.map(c => c/100);
+}
+function totals(lot){
+  const retail = lot.items.reduce((a,i)=>a+i.price,0);
+  const cost = unitCosts(lot).reduce((a,b)=>a+b,0);
+  return {count:lot.items.length, retail:r2(retail), cost:r2(cost), pct: retail ? cost/retail*100 : 0};
+}
+const statusOf = l => l.id===S.activeId ? 'Open' : (l.status==='finished' ? 'Finished' : 'Unfinished');
+
+/* ================= toast ================= */
+let toastTimer=null, toastUndoFn=null;
+function toast(msg, undoFn){
+  $('#toastMsg').textContent = msg;
+  toastUndoFn = undoFn || null;
+  $('#toastUndo').style.display = undoFn ? '' : 'none';
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>$('#toast').classList.remove('show'), 2600);
+}
+$('#toastUndo').onclick = () => { if(toastUndoFn){ toastUndoFn(); toastUndoFn=null; } $('#toast').classList.remove('show'); };
+
+/* ================= item actions ================= */
+function addItems(cat, price, count){
+  const lot = active(); if(!lot) return;
+  if(!cat){ toast('Pick a category first'); return; }
+  price = r2(price);
+  if(!(price>0)){ toast('Price must be more than $0'); return; }
+  if(lot.nextSeq + count - 1 > 9999){ toast('Lot is full (9999 items). Start a new lot.'); return; }
+  const added = [];
+  for(let k=0;k<count;k++){
+    const it = {id:uid(), seq:lot.nextSeq++, cat, price};   // nextSeq only ever goes up
+    lot.items.push(it); added.push(it);
+  }
+  lot.last = {cat, price};
+  lot.status = 'open';
+  save(); buzz(); renderTapDynamic();
+  toast((count>1? count+'× ':'') + cat + ' ' + money0(price) + ' · ' + sku(lot, added[0]) + (count>1?'…':''), () => {
+    const ids = added.map(a=>a.id);
+    lot.items = lot.items.filter(i => !ids.includes(i.id));
+    save(); renderTapDynamic();
+  });
+}
+function undoLast(){
+  const lot = active(); if(!lot || !lot.items.length) return;
+  const it = lot.items.pop();               // SKU number is NOT given back
+  const prev = lot.items[lot.items.length-1];
+  lot.last = prev ? {cat:prev.cat, price:prev.price} : null;
+  save(); buzz(); renderTapDynamic();
+  toast('Removed ' + sku(lot,it) + ' ' + it.cat + ' ' + money0(it.price));
+}
+
+/* ================= CSV ================= */
+function csvCell(v){
+  v = v==null ? '' : String(v);
+  return /[",\r\n]/.test(v) || /^\s|\s$/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+// SKUs start with 0, so Excel would drop the leading zero. For the Square file we keep plain
+// digits (Square reads text). For the labels file we keep plain too; open it via import if editing in Excel.
+const toCSV = rows => rows.map(r=>r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+function parseHeaderRow(text){
+  text = String(text||'').replace(/^\ufeff/,'').split(/\r?\n/).find(l=>l.trim()) || '';
+  if(text.includes('\t')) return text.split('\t').map(s=>s.trim());
+  const out=[]; let cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ out.push(cur.trim()); cur=''; }
+    else cur+=c;
+  }
+  out.push(cur.trim());
+  return out.filter((h,i,a)=> h!=='' || i<a.length-1);
+}
+const currentHeader = () => (S.settings.header && S.settings.header.length) ? S.settings.header : FALLBACK_HEADER;
+
+/* Which field each column gets. Everything not listed stays blank. */
+function fieldFor(h){
+  const k = h.trim().toLowerCase();
+  if(k==='item name') return 'name';
+  if(k==='variation name') return 'variation';
+  if(k==='sku') return 'sku';
+  if(k==='price') return 'price';
+  if(k==='default unit cost' || k==='unit cost') return 'cost';
+  if(k==='reporting category') return 'cat';
+  if(k==='taxable' || /^tax\b/.test(k)) return 'tax';
+  return null;
+}
+function headerReport(){
+  const h = currentHeader();
+  const found = {}; h.forEach(c=>{ const f=fieldFor(c); if(f) (found[f]=found[f]||[]).push(c); });
+  const need = {name:'Item Name', variation:'Variation Name', sku:'SKU', price:'Price', cost:'Default Unit Cost', cat:'Reporting Category', tax:'Tax column'};
+  return Object.keys(need).map(f=>({field:f, label:need[f], cols:found[f]||[]}));
+}
+function buildSquareCSV(lot){
+  const head = currentHeader(), costs = unitCosts(lot);
+  const rows = [head];
+  lot.items.forEach((it,i)=>{
+    const val = {name:itemName(lot,it), variation:'Regular', sku:sku(lot,it), price:it.price.toFixed(2),
+      cost:costs[i].toFixed(2), cat:it.cat, tax:'Y'};
+    rows.push(head.map(c => { const f=fieldFor(c); return f ? val[f] : ''; }));
+  });
+  return toCSV(rows);
+}
+function buildLabelsCSV(lot){
+  const rows = [['SKU','Price','Reporting Category','Item Name']];
+  lot.items.forEach(it=>rows.push([sku(lot,it), it.price.toFixed(2), it.cat, itemName(lot,it)]));
+  return toCSV(rows);
+}
+function buildLotsCSV(){
+  const rows = [['Vendor Code','Vendor Name','Vendor Short','Lot','Date','Cost Mode','Flat Unit Cost','Total Lot Cost','Item Count','Total Retail','Cost % of Retail','Status','Finished At']];
+  [...S.lots].sort((a,b)=>(a.vendorCode+a.lot).localeCompare(b.vendorCode+b.lot)).forEach(l=>{
+    const t = totals(l);
+    rows.push([l.vendorCode, vname(l), vshort(l), l.lot, l.date, l.mode==='flat'?'Flat':'Lot',
+      l.mode==='flat' ? r2(l.flatCost).toFixed(2) : '', t.cost.toFixed(2), t.count, t.retail.toFixed(2),
+      t.retail ? t.pct.toFixed(1) : '', statusOf(l), l.finishedAt ? l.finishedAt.slice(0,10) : '']);
+  });
+  return toCSV(rows);
+}
+function download(filename, text, type){
+  // BOM so Excel opens UTF-8 cleanly; Square accepts it.
+  const blob = new Blob(['\ufeff'+text], {type: type||'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+function exportSquare(lot){
+  if(!lot.items.length){ toast('No items to export'); return false; }
+  if(!S.settings.header && !confirm('You have not pasted your Square header row in Settings yet, so this file uses a basic placeholder header. Square may reject it.\n\nDownload anyway?')) return false;
+  download('VOM_'+vshort(lot)+'_Lot'+lot.lot+'_'+lot.date+'.csv', buildSquareCSV(lot));
+  lot.exportedAt = new Date().toISOString(); save();
+  return true;
+}
+function exportLabels(lot){
+  if(!lot.items.length){ toast('No items to export'); return; }
+  download('VOM_Labels_'+vshort(lot)+'_Lot'+lot.lot+'_'+lot.date+'.csv', buildLabelsCSV(lot));
+}
+function exportLots(){
+  if(!S.lots.length){ toast('Lots log is empty'); return; }
+  download('VOM_Lots_'+today()+'.csv', buildLotsCSV());
+}
+
+/* ================= render ================= */
+function render(){
+  const lot = active();
+  const top = `<div class="top">
+    <div class="brand">Vintage on Main</div>
+    <div class="tabs">${tab('batch', lot ? 'Tap' : 'Start')}${tab('lots','Lots')}${tab('settings','Settings')}</div></div>`;
+  let body;
+  if(S.view==='lots') body = viewLots();
+  else if(S.view==='settings') body = viewSettings();
+  else body = lot ? viewTap(lot) : viewStart();
+  $('#app').innerHTML = top + body;
+  document.documentElement.style.setProperty('--toph', $('.top').offsetHeight+'px');
+  bind();
+  if(S.view==='batch' && lot) renderTapDynamic();
+}
+const tab = (id, label) => `<button class="tab ${S.view===id?'on':''}" data-view="${id}">${label}</button>`;
+window.addEventListener('resize', ()=>{ const t=$('.top'); if(t) document.documentElement.style.setProperty('--toph', t.offsetHeight+'px'); });
+
+/* ----- START BATCH ----- */
+let draft = null;
+function freshDraft(){
+  const code = (S.vendors[0]||{}).code;
+  return {vendorCode:code, lot: code ? (nextLotFor(code)||'') : '', date:today(), mode:'flat', flatCost:'', lotCost:''};
+}
+const lotUsed = d => S.lots.some(l => l.vendorCode===d.vendorCode && l.lot===d.lot);
+function viewStart(){
+  if(!draft || !vendorBy(draft.vendorCode)) draft = freshDraft();
+  const d = draft;
+  if(!S.vendors.length) return `<div class="card"><h2>Start a batch</h2><p>Add a vendor in Settings first.</p>
+    <button class="btn primary" data-view="settings">Go to Settings</button></div>`;
+  return `<div class="card">
+    <h2>Start a batch</h2>
+    <label>Vendor</label>
+    <div class="vendors">${S.vendors.map(v=>`<button class="vbtn ${v.code===d.vendorCode?'on':''}" data-vendor="${v.code}">
+      <b>${esc(v.short)}</b><small>${esc(v.code)} · ${esc(v.name)}</small></button>`).join('')}</div>
+    <div class="row">
+      <div><label>Lot #</label><input id="dLot" inputmode="numeric" maxlength="2" value="${esc(d.lot)}"></div>
+      <div><label>Date</label><input id="dDate" type="date" value="${esc(d.date)}"></div>
+    </div>
+    <div class="hint" id="lotHint">${lotHint(d)}</div>
+    <label>Cost mode</label>
+    <div class="seg"><button data-mode="flat" class="${d.mode==='flat'?'on':''}">Flat per item</button><button data-mode="lot" class="${d.mode==='lot'?'on':''}">Total lot cost</button></div>
+    ${d.mode==='flat'
+      ? `<label>Unit cost (every item)</label><input id="dFlat" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 4.00" value="${esc(d.flatCost)}">`
+      : `<label>Total lot cost</label><input id="dLotCost" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 350.00" value="${esc(d.lotCost)}">
+         <div class="hint">Item cost = item price ÷ batch retail × lot cost. Updates live as you add, edit or remove items.</div>`}
+    <div style="margin-top:18px"><button class="btn primary block" id="startBtn">Start →</button></div>
+  </div>`;
+}
+function lotHint(d){
+  if(!/^\d{2}$/.test(d.lot) || d.lot==='00') return '<span class="warn">Lot must be 2 digits, 01–99.</span>';
+  if(lotUsed(d)) return '<span class="warn">Lot '+esc(d.lot)+' already exists for this vendor in the Lots log.</span>';
+  const nx = nextLotFor(d.vendorCode);
+  return (nx ? 'Next unused lot: '+nx+'. ' : '') + 'First SKU will be <b class="mono">'+esc(d.vendorCode+d.lot)+'0001</b>.';
+}
+function startBatch(){
+  const d = draft, v = vendorBy(d.vendorCode);
+  if(!v) return toast('Pick a vendor');
+  if(/^\d$/.test(d.lot)) d.lot = '0'+d.lot;
+  if(!/^\d{2}$/.test(d.lot) || d.lot==='00') return toast('Lot must be 01–99');
+  if(lotUsed(d)) return toast('Lot '+d.lot+' already used for '+v.short);
+  const cost = parseFloat(d.mode==='flat' ? d.flatCost : d.lotCost);
+  if(!(cost>=0)) return toast(d.mode==='flat' ? 'Enter the unit cost' : 'Enter the total lot cost');
+  const lot = {id:uid(), vendorCode:d.vendorCode, vendorName:v.name, vendorShort:v.short, lot:d.lot, date:d.date||today(), mode:d.mode,
+    flatCost: d.mode==='flat'?cost:0, lotCost: d.mode==='lot'?cost:0,
+    items:[], nextSeq:1, last:null, status:'open', createdAt:new Date().toISOString(), finishedAt:null, exportedAt:null};
+  S.lots.push(lot); S.activeId = lot.id; S.ui.cat = null; S.view='batch';
+  draft = null; save(); render();
+}
+
+/* ----- TAP ----- */
+function viewTap(lot){
+  return `
+  <div class="stats">
+    <div class="stats-top">
+      <span><b>${esc(vshort(lot))} · Lot ${esc(lot.lot)}</b> ${esc(lot.date)}</span>
+      <button class="btn small" id="costBtn">${lot.mode==='flat' ? 'Flat '+money(lot.flatCost)+'/item' : 'Lot cost '+money(lot.lotCost)} ✎</button>
+    </div>
+    <div class="nums">
+      <div class="num"><small>Items</small><b id="sCount">0</b></div>
+      <div class="num"><small>Retail</small><b id="sRetail">$0</b></div>
+      <div class="num"><small>Cost</small><b id="sCost">$0</b></div>
+      <div class="num"><small>Cost %</small><b id="sPct">–</b></div>
+    </div>
+  </div>
+  <div class="tapgrid"><div>
+    <div class="sect">Category</div>
+    <div class="cats">${CATS.map(c=>`<button class="cat ${catClass(c)} ${S.ui.cat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="sect">Price <span id="priceFor" style="text-transform:none;letter-spacing:0"></span></div>
+    <div class="prices" id="prices">${PRICES.map(p=>`<button class="price" data-price="${p}">$${p}</button>`).join('')}<button class="price custom" id="customBtn">Custom</button></div>
+    <div class="actions">
+      <button class="btn" id="undoBtn">↶ Undo last</button>
+      <div class="repeat">
+        <div class="stepper"><button id="nMinus" aria-label="fewer">−</button><span id="nVal">${S.ui.repeatN}</span><button id="nPlus" aria-label="more">+</button></div>
+        <button class="btn dark" id="repeatBtn">Repeat last</button>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="sect">Items, newest first · tap a row to edit</div>
+    <div id="list"></div>
+    <div class="foot">
+      <button class="btn" id="exportBtn">Square CSV</button>
+      <button class="btn" id="labelsBtn">Labels CSV</button>
+      <button class="btn" id="newBtn">New batch</button>
+      <button class="btn primary" id="finishBtn">Finish batch</button>
+    </div>
+    <div style="margin-top:6px"><button class="btn danger block" id="discardBtn">Discard this batch</button></div>
+  </div></div>`;
+}
+function renderTapDynamic(){
+  const lot = active(); if(!lot || S.view!=='batch' || !$('#list')) return;
+  const t = totals(lot), costs = unitCosts(lot);
+  $('#sCount').textContent = t.count;
+  $('#sRetail').textContent = money0(t.retail);
+  $('#sCost').textContent = money(t.cost);
+  $('#sPct').textContent = t.retail ? t.pct.toFixed(1)+'%' : '–';
+  $('#prices').classList.toggle('disabled', !S.ui.cat);
+  $('#priceFor').textContent = S.ui.cat ? '→ ' + S.ui.cat : '(pick a category)';
+  const last = lot.last;
+  $('#repeatBtn').disabled = !last;
+  $('#repeatBtn').innerHTML = last ? `Repeat ×${S.ui.repeatN}<br><small style="font-weight:600">${esc(last.cat)} ${money0(last.price)}</small>` : 'Repeat last ×'+S.ui.repeatN;
+  $('#undoBtn').disabled = !lot.items.length;
+  const list = $('#list');
+  if(!lot.items.length){ list.innerHTML = '<div class="empty">Tap a category, then a price.</div>'; return; }
+  let html = '';
+  for(let i=lot.items.length-1;i>=0;i--){
+    const it = lot.items[i];
+    html += `<button class="item" data-item="${it.id}"><span class="main"><span class="nm">${esc(itemName(lot,it))}</span>
+      <span class="sub"><span class="mono">${sku(lot,it)}</span> · ${esc(it.cat)}</span></span>
+      <span class="pr">${money0(it.price)}<small>cost ${money(costs[i])}</small></span></button>`;
+  }
+  list.innerHTML = html;
+}
+
+/* ----- LOTS LOG ----- */
+function viewLots(){
+  const rows = [...S.lots].sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  return `<div class="card"><h2>Lots log</h2>
+    <div class="hint">Every batch is logged here; next lot numbers come from this list. Tap a row to export again or reopen.</div>
+    <div style="margin:10px 0"><button class="btn" id="lotsCsvBtn">Download Lots CSV</button></div>
+    ${rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Vendor</th><th>Lot</th><th>Date</th><th>Mode</th><th>Items</th><th>Retail</th><th>Cost</th><th>Cost %</th><th>Status</th></tr></thead><tbody>
+    ${rows.map(l=>{ const t=totals(l); const st=statusOf(l);
+      return `<tr data-lot="${l.id}" style="cursor:pointer"><td><b>${esc(vshort(l))}</b> <span class="mono">${esc(l.vendorCode)}</span></td><td class="mono"><b>${esc(l.lot)}</b></td><td>${esc(l.date)}</td>
+      <td>${l.mode==='flat'?'Flat':'Lot'}</td><td>${t.count}</td><td>${money0(t.retail)}</td><td>${money(t.cost)}</td><td>${t.retail?t.pct.toFixed(1)+'%':'–'}</td>
+      <td><span class="pill ${st==='Finished'?'done':st==='Open'?'open':''}">${st}</span>${l.sample?' <span class="pill">Sample</span>':''}</td></tr>`;}).join('')}
+    </tbody></table></div>` : '<div class="empty">No lots yet.</div>'}
+  </div>`;
+}
+function lotMenu(id){
+  const l = S.lots.find(x=>x.id===id); if(!l) return;
+  const isActive = l.id===S.activeId, t = totals(l);
+  openModal(`<h2>${esc(vshort(l))} · Lot ${esc(l.lot)}</h2>
+    <div class="hint">${esc(vname(l))} · ${esc(l.date)} · ${t.count} items · ${money0(t.retail)} retail · ${money(t.cost)} cost${t.retail?' ('+t.pct.toFixed(1)+'%)':''}<br>
+    ${l.mode==='flat'?'Flat '+money(l.flatCost)+'/item':'Lot cost '+money(l.lotCost)} · ${statusOf(l)}${l.exportedAt?' · last export '+new Date(l.exportedAt).toLocaleString():''}</div>
+    <div style="display:grid;gap:8px;margin-top:14px">
+      <button class="btn primary" id="mExport" ${t.count?'':'disabled'}>Download Square CSV</button>
+      <button class="btn" id="mLabels" ${t.count?'':'disabled'}>Download Labels CSV</button>
+      ${isActive ? '<button class="btn dark" id="mGo">Go to Tap screen</button>' : '<button class="btn dark" id="mReopen">Reopen on Tap screen</button>'}
+      <button class="btn danger" id="mDel">Delete from log</button>
+      <button class="btn" data-close>Close</button>
+    </div>`);
+  $('#mExport').onclick = () => { exportSquare(l); };
+  $('#mLabels').onclick = () => { exportLabels(l); };
+  if($('#mGo')) $('#mGo').onclick = () => { closeModal(); S.view='batch'; save(); render(); };
+  if($('#mReopen')) $('#mReopen').onclick = () => {
+    const cur = active();
+    if(cur && cur.items.length && !confirm(vshort(cur)+' lot '+cur.lot+' is open with '+cur.items.length+' items that are not finished. It stays in the Lots log as Unfinished. Switch?')) return;
+    S.activeId = l.id; S.ui.cat=null; S.view='batch'; closeModal(); save(); render();
+  };
+  $('#mDel').onclick = () => {
+    if(!confirm('Delete '+vshort(l)+' lot '+l.lot+' and its '+t.count+' items from this device? This cannot be undone.')) return;
+    S.lots = S.lots.filter(x=>x.id!==l.id); if(isActive) S.activeId=null;
+    closeModal(); save(); render();
+  };
+}
+
+/* ----- SETTINGS ----- */
+function viewSettings(){
+  const rep = headerReport(), h = currentHeader();
+  return `<div class="card"><h2>Vendors</h2>
+    <table><thead><tr><th>Code</th><th>Name</th><th>Short</th><th></th></tr></thead><tbody>
+    ${S.vendors.map((v,i)=>`<tr><td class="mono"><b>${esc(v.code)}</b></td><td>${esc(v.name)}</td><td>${esc(v.short)}</td><td style="text-align:right"><button class="btn small" data-editv="${i}">Edit</button></td></tr>`).join('')}
+    </tbody></table>
+    <div style="margin-top:12px"><button class="btn primary" id="addVendor">+ Add vendor</button></div>
+  </div>
+  <div class="card"><h2>Square header row</h2>
+    ${S.settings.header ? '' : '<div class="banner">Not set yet. In Square: Items → Actions → Export library. Open the file, copy the first row (the column names), paste it here.</div>'}
+    <label>Header row (paste from Excel/Sheets or the CSV)</label>
+    <textarea id="hdrText" placeholder="Token,Item Name,Variation Name,SKU,...">${esc(S.settings.header ? toCSV([S.settings.header]).trim() : '')}</textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn primary" id="hdrSave">Save header</button>
+      ${S.settings.header ? '<button class="btn" id="hdrClear">Clear</button>' : ''}
+    </div>
+    <div class="hint">${h.length} columns ${S.settings.header?'saved':'(placeholder)'}. Columns the app fills in; every other column stays blank:</div>
+    <ul class="maplist">${rep.map(r=>`<li>${r.cols.length?'✅':'❌'} <b>${esc(r.label)}</b>${r.cols.length?' → '+r.cols.map(c=>'<span class="mono">'+esc(c)+'</span>').join(', '):' <span class="warn">no matching column</span>'}</li>`).join('')}</ul>
+  </div>
+  <div class="card"><h2>Try it</h2>
+    <div class="hint">Loads a 5-item sample batch (Lot cost mode, $60) on the next unused TJ lot so you can test the flow. Delete it from the Lots log when you're done so the lot number frees up.</div>
+    <div style="margin-top:10px"><button class="btn dark" id="sampleBtn">Load sample batch</button></div>
+  </div>
+  <div class="card"><h2>Backup</h2>
+    <div class="hint">Everything lives in this browser only. Download a backup now and then; restore it here or on another device.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="backupBtn">Backup</button>
+      <button class="btn" id="restoreBtn">Restore</button>
+    </div>
+    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+  </div>`;
+}
+function vendorForm(idx){
+  const isNew = idx==null, v = isNew ? {code:'',name:'',short:''} : S.vendors[idx];
+  openModal(`<h2>${isNew?'Add vendor':'Edit vendor'}</h2>
+    <label>2-digit code</label><input id="vCode" inputmode="numeric" maxlength="2" value="${esc(v.code)}">
+    <label>Full name</label><input id="vName" value="${esc(v.name)}">
+    <label>Short name</label><input id="vShort" maxlength="8" value="${esc(v.short)}">
+    <div class="hint warn" id="vErr"></div>
+    <div style="display:grid;gap:8px;margin-top:14px">
+      <button class="btn primary" id="vSave">Save</button>
+      ${isNew?'':'<button class="btn danger" id="vDel">Delete vendor</button>'}
+      <button class="btn" data-close>Cancel</button>
+    </div>`);
+  $('#vSave').onclick = () => {
+    const code = $('#vCode').value.trim(), name = $('#vName').value.trim(), short = $('#vShort').value.trim();
+    const err = m => { $('#vErr').textContent = m; };
+    if(!/^\d{2}$/.test(code)) return err('Code must be exactly 2 digits.');
+    if(S.vendors.some((x,i)=>x.code===code && i!==idx)) return err('Code '+code+' is already used by another vendor.');
+    if(!name) return err('Full name is required.');
+    if(!short) return err('Short name is required.');
+    if(!isNew && v.code!==code && S.lots.some(l=>l.vendorCode===v.code)){
+      if(!confirm('This vendor has lots in the log. Their SKUs will change to start with '+code+'. Only do this if nothing is in Square yet. Continue?')) return;
+      S.lots.forEach(l=>{ if(l.vendorCode===v.code) l.vendorCode=code; });
+    }
+    S.lots.forEach(l=>{ if(l.vendorCode===code){ l.vendorName=name; l.vendorShort=short; } });
+    const nv = {code,name,short};
+    if(isNew) S.vendors.push(nv); else S.vendors[idx]=nv;
+    S.vendors.sort((a,b)=>a.code.localeCompare(b.code));
+    save(); closeModal(); render();
+  };
+  if($('#vDel')) $('#vDel').onclick = () => {
+    const n = S.lots.filter(l=>l.vendorCode===v.code).length;
+    if(n) return alert('This vendor has '+n+' lot(s) in the Lots log. Delete those lots first.');
+    if(!confirm('Delete vendor '+v.name+'?')) return;
+    S.vendors.splice(idx,1); save(); closeModal(); render();
+  };
+}
+function loadSample(){
+  let v = vendorBy('01') || S.vendors[0];
+  if(!v) return alert('Add a vendor first.');
+  const lotNo = nextLotFor(v.code); if(!lotNo) return alert('No free lot numbers for '+v.short);
+  const cur = active();
+  if(cur && cur.items.length && !confirm('The open batch ('+vshort(cur)+' lot '+cur.lot+') stays in the Lots log as Unfinished. Load the sample?')) return;
+  const items = [['M Tee',20],['M Hoodie',35],['W Jeans',30],['Shoes',40],['High End',100]]
+    .map(([cat,price],i)=>({id:uid(), seq:i+1, cat, price}));
+  const lot = {id:uid(), vendorCode:v.code, vendorName:v.name, vendorShort:v.short, lot:lotNo, date:today(), mode:'lot', flatCost:0, lotCost:60,
+    items, nextSeq:6, last:{cat:'High End',price:100}, status:'open', sample:true, createdAt:new Date().toISOString(), finishedAt:null, exportedAt:null};
+  S.lots.push(lot); S.activeId=lot.id; S.ui.cat=null; S.view='batch'; save(); render();
+  toast('Sample batch loaded: '+v.short+' lot '+lotNo);
+}
+
+/* ================= modals ================= */
+function openModal(html){
+  $('#modal').innerHTML = `<div class="scrim"><div class="sheet">${html}</div></div>`;
+  $('#modal .scrim').addEventListener('click', e=>{ if(e.target.classList.contains('scrim') || e.target.closest('[data-close]')) closeModal(); });
+}
+function closeModal(){ $('#modal').innerHTML=''; }
+
+function numPad(title, initial, onOk, okLabel){
+  let val = initial ? String(initial) : '';
+  openModal(`<h2>${esc(title)}</h2>
+    <div class="display" id="padDisp"></div>
+    <div class="pad">
+      ${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}
+      <button data-close>Cancel</button>
+      <button class="go" id="padOk" style="grid-column:span 2">${esc(okLabel||'Add item')}</button>
+    </div>`);
+  const disp = () => { $('#padDisp').textContent = '$' + (val||'0'); };
+  disp();
+  $$('[data-k]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k;
+    if(k==='⌫') val=val.slice(0,-1);
+    else if(k==='.'){ if(!val.includes('.')) val=(val||'0')+'.'; }
+    else { if(/\.\d\d$/.test(val) || val.replace('.','').length>=7) return; val = (val==='0'?'':val)+k; }
+    disp();
+  });
+  $('#padOk').onclick = () => { const n=parseFloat(val); if(!(n>0)) return; closeModal(); onOk(n); };
+}
+
+function editItem(id){
+  const lot = active(); const it = lot && lot.items.find(i=>i.id===id); if(!it) return;
+  let cat = it.cat, price = it.price;
+  const draw = () => {
+    openModal(`<h2>Edit <span class="mono">${sku(lot,it)}</span></h2>
+      <div class="sect">Category</div>
+      <div class="mini-cats">${CATS.map(c=>`<button class="cat ${catClass(c)} ${c===cat?'on':''}" data-ecat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <div class="sect">Price</div>
+      <div class="prices">${PRICES.map(p=>`<button class="price ${p===price?'sel-ring':''}" data-eprice="${p}">$${p}</button>`).join('')}<button class="price custom ${PRICES.includes(price)?'':'sel-ring'}" id="eCustom">${PRICES.includes(price)?'Custom':money0(price)}</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+        <button class="btn danger" id="eDel">Delete item</button>
+        <button class="btn primary" id="eSave">Save</button>
+      </div>
+      <button class="btn block" data-close style="margin-top:8px">Cancel</button>`);
+    $$('[data-ecat]').forEach(b=>b.onclick=()=>{ cat=b.dataset.ecat; draw(); });
+    $$('[data-eprice]').forEach(b=>b.onclick=()=>{ price=+b.dataset.eprice; draw(); });
+    $('#eCustom').onclick = () => numPad('Custom price', price, n=>{ price=r2(n); draw(); }, 'Use price');
+    $('#eSave').onclick = () => { it.cat=cat; it.price=price; save(); closeModal(); renderTapDynamic(); toast('Updated '+sku(lot,it)); };
+    $('#eDel').onclick = () => {
+      const idx = lot.items.indexOf(it);
+      lot.items.splice(idx,1); save(); closeModal(); renderTapDynamic();
+      toast('Deleted '+sku(lot,it), ()=>{ lot.items.splice(idx,0,it); save(); renderTapDynamic(); });
+    };
+  };
+  draw();
+}
+
+function editCost(){
+  const lot = active(); if(!lot) return;
+  let mode = lot.mode;
+  const draw = () => {
+    openModal(`<h2>Cost for this batch</h2>
+      <div class="seg"><button data-m="flat" class="${mode==='flat'?'on':''}">Flat per item</button><button data-m="lot" class="${mode==='lot'?'on':''}">Total lot cost</button></div>
+      <label>${mode==='flat'?'Unit cost (every item)':'Total lot cost'}</label>
+      <input id="cVal" type="number" inputmode="decimal" step="0.01" min="0" value="${mode==='flat'?lot.flatCost:lot.lotCost}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+        <button class="btn" data-close>Cancel</button><button class="btn primary" id="cSave">Save</button></div>`);
+    $$('[data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; draw(); });
+    $('#cSave').onclick = () => {
+      const n = parseFloat($('#cVal').value); if(!(n>=0)) return;
+      lot.mode = mode; if(mode==='flat') lot.flatCost=n; else lot.lotCost=n;
+      save(); closeModal(); render();
+    };
+  };
+  draw();
+}
+
+/* ================= events ================= */
+function bind(){
+  $$('[data-view]').forEach(b=>b.onclick=()=>{ S.view=b.dataset.view; save(); render(); window.scrollTo(0,0); });
+
+  // start
+  $$('[data-vendor]').forEach(b=>b.onclick=()=>{ draft.vendorCode=b.dataset.vendor; draft.lot=nextLotFor(draft.vendorCode)||''; render(); });
+  $$('[data-mode]').forEach(b=>b.onclick=()=>{ draft.mode=b.dataset.mode; render(); });
+  const dLot = $('#dLot');
+  if(dLot){
+    dLot.oninput = e => { draft.lot = e.target.value.replace(/\D/g,'').slice(0,2); e.target.value = draft.lot; $('#lotHint').innerHTML = lotHint(draft); };
+    dLot.onblur = e => { if(/^\d$/.test(draft.lot)){ draft.lot='0'+draft.lot; e.target.value=draft.lot; $('#lotHint').innerHTML = lotHint(draft); } };
+  }
+  if($('#dDate')) $('#dDate').oninput = e => { draft.date = e.target.value; };
+  if($('#dFlat')) $('#dFlat').oninput = e => { draft.flatCost = e.target.value; };
+  if($('#dLotCost')) $('#dLotCost').oninput = e => { draft.lotCost = e.target.value; };
+  if($('#startBtn')) $('#startBtn').onclick = startBatch;
+
+  // tap
+  $$('[data-cat]').forEach(b=>b.onclick=()=>{
+    S.ui.cat = b.dataset.cat; save(); buzz();
+    $$('[data-cat]').forEach(x=>x.classList.toggle('on', x===b));
+    renderTapDynamic();
+  });
+  $$('[data-price]').forEach(b=>b.onclick=()=> addItems(S.ui.cat, +b.dataset.price, 1));
+  if($('#customBtn')) $('#customBtn').onclick = () => {
+    if(!S.ui.cat) return toast('Pick a category first');
+    numPad('Custom price · '+S.ui.cat, '', n => addItems(S.ui.cat, n, 1));
+  };
+  if($('#undoBtn')) $('#undoBtn').onclick = undoLast;
+  const setN = n => { S.ui.repeatN = Math.max(1, Math.min(50, n)); $('#nVal').textContent=S.ui.repeatN; save(); renderTapDynamic(); };
+  if($('#nMinus')) $('#nMinus').onclick = () => setN(S.ui.repeatN-1);
+  if($('#nPlus')) $('#nPlus').onclick = () => setN(S.ui.repeatN+1);
+  if($('#repeatBtn')) $('#repeatBtn').onclick = () => { const l=active(); if(l && l.last) addItems(l.last.cat, l.last.price, S.ui.repeatN); };
+  if($('#list')) $('#list').onclick = e => { const b=e.target.closest('[data-item]'); if(b) editItem(b.dataset.item); };
+  if($('#costBtn')) $('#costBtn').onclick = editCost;
+  if($('#exportBtn')) $('#exportBtn').onclick = () => { if(exportSquare(active())) toast('Square CSV downloaded'); };
+  if($('#labelsBtn')) $('#labelsBtn').onclick = () => exportLabels(active());
+  if($('#newBtn')) $('#newBtn').onclick = () => {
+    const l = active(); if(!l) return;
+    if(l.items.length && !confirm(vshort(l)+' lot '+l.lot+' has '+l.items.length+' items that have not been finished.\n\nStart a new batch anyway? This one stays in the Lots log as Unfinished and you can reopen it.')) return;
+    S.activeId=null; S.ui.cat=null; draft=null; save(); render();
+  };
+  if($('#finishBtn')) $('#finishBtn').onclick = () => {
+    const l = active(); if(!l) return;
+    const t = totals(l);
+    if(!t.count && !confirm('No items yet. Finish this batch anyway?')) return;
+    if(t.count && !confirm('Finish '+vshort(l)+' lot '+l.lot+':\n'+t.count+' items · '+money0(t.retail)+' retail · '+money(t.cost)+' cost ('+t.pct.toFixed(1)+'%)\n\nSave to the Lots log and download the Square CSV?')) return;
+    l.status='finished'; l.finishedAt=new Date().toISOString();
+    if(t.count) exportSquare(l);
+    S.activeId=null; S.ui.cat=null; draft=null; save(); render(); toast('Batch finished and saved to Lots');
+  };
+  if($('#discardBtn')) $('#discardBtn').onclick = () => {
+    const l = active(); if(!l) return;
+    if(!confirm('Discard '+vshort(l)+' lot '+l.lot+' and its '+l.items.length+' items? The lot number frees up. This cannot be undone.')) return;
+    S.lots = S.lots.filter(x=>x.id!==l.id); S.activeId=null; S.ui.cat=null; save(); render();
+  };
+
+  // lots
+  $$('[data-lot]').forEach(b=>b.onclick=()=>lotMenu(b.dataset.lot));
+  if($('#lotsCsvBtn')) $('#lotsCsvBtn').onclick = exportLots;
+
+  // settings
+  $$('[data-editv]').forEach(b=>b.onclick=()=>vendorForm(+b.dataset.editv));
+  if($('#addVendor')) $('#addVendor').onclick = () => vendorForm(null);
+  if($('#hdrSave')) $('#hdrSave').onclick = () => {
+    const h = parseHeaderRow($('#hdrText').value);
+    if(!h.length || (h.length===1 && !h[0])) return alert('Paste the header row first.');
+    if(!h.some(c=>fieldFor(c)==='sku') || !h.some(c=>fieldFor(c)==='name')) {
+      if(!confirm('That row has no "SKU" or "Item Name" column. Are you sure it is the Square header row?')) return;
+    }
+    S.settings.header = h; save(); render(); toast('Header saved ('+h.length+' columns)');
+  };
+  if($('#hdrClear')) $('#hdrClear').onclick = () => { if(confirm('Clear the saved header row?')){ S.settings.header=null; save(); render(); } };
+  if($('#sampleBtn')) $('#sampleBtn').onclick = loadSample;
+  if($('#backupBtn')) $('#backupBtn').onclick = () => download('VOM_Backup_'+today()+'.json', JSON.stringify(S,null,1), 'application/json');
+  if($('#restoreBtn')) $('#restoreBtn').onclick = () => $('#restoreFile').click();
+  if($('#restoreFile')) $('#restoreFile').onchange = e => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const d = JSON.parse(String(r.result).replace(/^\ufeff/,''));
+        if(!d || !Array.isArray(d.vendors) || !Array.isArray(d.lots)) throw new Error('This is not a Vintage on Main backup file.');
+        if(!confirm('Replace everything on this device with this backup ('+d.vendors.length+' vendors, '+d.lots.length+' lots)?')) return;
+        S = Object.assign(DEFAULT_STATE(), d, {settings:Object.assign(DEFAULT_STATE().settings, d.settings||{}), ui:Object.assign(DEFAULT_STATE().ui, d.ui||{})});
+        if(save()) toast('Backup restored');
+        render();
+      }catch(err){ alert('Could not restore: '+err.message); }
+    };
+    r.readAsText(f);
+  };
+}
+
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(); });
+window.VOM = { buildSquareCSV, buildLabelsCSV, buildLotsCSV, state: () => S }; // for testing in the console
+render();
+})();
+</script>
+</body>
+</html>
