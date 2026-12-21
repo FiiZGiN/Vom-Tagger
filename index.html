@@ -317,7 +317,7 @@ function labelHTML(tag, L, dims, style){
       `<div style="position:absolute;left:${(0.064*sx).toFixed(3)}in;right:${(0.10*sx).toFixed(3)}in;top:${(1.022*sy).toFixed(3)}in;height:${(0.019*f).toFixed(3)}in;background:#000"></div>`,
       size ? `<div class="l-size" style="${row(1.12, 0.13)}font-size:${(8.8*f).toFixed(2)}pt;font-weight:700">${esc(size)}</div>` : '',
       `<div class="l-price" style="${row(1.245, 0.16)}font-size:${fitPt(priceTxt, 12.6*f, 1.08*sx).toFixed(2)}pt;font-weight:700">${priceTxt}</div>`,
-      L.showBarcode ? `<div style="${row(1.50, 0.44)}">${barcodeSVG(tag.sku, 1.08*sx).replace('style="', 'style="height:100%;flex:none;')}</div>` : '',
+      L.showBarcode ? `<div style="${row(1.50, 0.44)}">${barcodeSVG(tag.sku, 1.08*sx).replace('style="', 'height="'+(0.44*sy*96).toFixed(1)+'" style="height:'+(0.44*sy).toFixed(3)+'in;flex:none;')}</div>` : '',
       L.showSku ? `<div class="l-tagtxt" style="${row(1.965, 0.095)}font-size:${textPt.toFixed(2)}pt">${s}</div>` : '',
       date ? `<div class="l-tagtxt" style="${row(2.072, 0.095)}font-size:${textPt.toFixed(2)}pt">${date}</div>` : ''
     ].join('');
