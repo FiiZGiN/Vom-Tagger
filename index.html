@@ -126,6 +126,10 @@ th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04
 .pill.done{background:#d8ecdf;color:var(--ok)}
 .maplist{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
 .maplist li{padding:3px 0}
+.offer{background:#eef3fa;border-color:#b9cbe4}
+.offer-btn{justify-content:space-between;margin-top:8px;min-height:64px;font-size:17px;background:var(--ok);color:#fff}
+.offer-btn b{font-size:24px;font-variant-numeric:tabular-nums}
+.offer-btn.credit{background:#2f5f99}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
 .check input{width:24px;height:24px;flex:none}
 
@@ -209,7 +213,7 @@ const DEFAULT_STATE = () => ({
   lots: [],          // every batch: {id,vendorCode,lot,date,mode,flatCost,lotCost,items[],nextSeq,last,status,...}
   activeId: null,    // the batch on the Tap screen
   view: 'batch',
-  settings: { header: null },   // array of column names pasted from Square
+  settings: { header: null, buyCash: 30, buyCredit: 50 },   // header = column names pasted from Square; buy offer %s
   ui: { cat: null, size: null, repeatN: 2 },
   labels: { v:2, preset:'zebra125x225', customW:2, customH:1, logoData:null,
     showLogo:true, showSize:true, showBarcode:true, showSku:true, showDate:true, holeBottom:false, copies:1, skip:0, which:'new' }
@@ -392,7 +396,7 @@ function unitCosts(lot){
   if(!items.length) return [];
   if(lot.mode === 'flat') return items.map(() => r2(+lot.flatCost||0));
   const total = items.reduce((a,i)=>a+i.price, 0);
-  const cents = Math.round((+lot.lotCost||0)*100);
+  const cents = Math.round((isBuying(lot) ? buyOffer(lot).cash : (+lot.lotCost||0))*100);   // while buying, show cost at the cash offer
   if(!total) return items.map(()=>0);
   const raw = items.map(i => i.price/total*cents);
   const out = raw.map(Math.floor);
@@ -405,7 +409,27 @@ function totals(lot){
   const cost = unitCosts(lot).reduce((a,b)=>a+b,0);
   return {count:lot.items.length, retail:r2(retail), cost:r2(cost), pct: retail ? cost/retail*100 : 0};
 }
-const statusOf = l => l.id===S.activeId ? 'Open' : (l.status==='finished' ? 'Finished' : 'Unfinished');
+const statusOf = l => isBuying(l) ? 'Buying' : l.id===S.activeId ? 'Open' : (l.status==='finished' ? 'Finished' : 'Unfinished');
+
+/* ---- buying from a customer ---- */
+const isBuying = l => !!(l && l.buy && !l.buy.accepted);
+function buyOffer(lot){
+  const retail = lot.items.reduce((a,i)=>a+i.price,0);
+  return { retail: r2(retail),
+    cash:   r2(retail * (+S.settings.buyCash||0)   / 100),
+    credit: r2(retail * (+S.settings.buyCredit||0) / 100) };
+}
+const modeLabel = l => l.buy ? (l.buy.accepted ? 'Buy · '+(l.buy.accepted==='cash'?'Cash':'Credit') : 'Buying') : (l.mode==='flat'?'Flat':'Lot');
+function acceptBuy(kind){
+  const lot = active(); if(!isBuying(lot)) return;
+  if(!lot.items.length) return toast('Add items first');
+  const o = buyOffer(lot), amt = kind==='cash' ? o.cash : o.credit;
+  if(!confirm(`Customer takes ${kind==='cash'?'CASH':'STORE CREDIT'}: ${money(amt)}\nfor ${lot.items.length} items (${money0(o.retail)} retail).\n\nThis becomes a normal batch with ${money(amt)} as the lot cost.`)) return;
+  Object.assign(lot.buy, {accepted:kind, amount:amt, retail:o.retail, cashPct:+S.settings.buyCash, creditPct:+S.settings.buyCredit, acceptedAt:new Date().toISOString()});
+  lot.mode = 'lot'; lot.lotCost = amt;
+  save(); render();
+  toast(`Bought for ${money(amt)} ${kind==='cash'?'cash':'credit'}. Print tags & export as usual.`);
+}
 
 /* ================= toast ================= */
 let toastTimer=null, toastUndoFn=null;
@@ -509,12 +533,14 @@ function buildLabelsCSV(lot){
   return toCSV(rows);
 }
 function buildLotsCSV(){
-  const rows = [['Vendor Code','Vendor Name','Vendor Short','Lot','Date','Cost Mode','Flat Unit Cost','Total Lot Cost','Item Count','Total Retail','Cost % of Retail','Status','Finished At']];
+  const rows = [['Vendor Code','Vendor Name','Vendor Short','Lot','Date','Cost Mode','Flat Unit Cost','Total Lot Cost','Item Count','Total Retail','Cost % of Retail','Status','Finished At','Source','Customer']];
   [...S.lots].sort((a,b)=>(a.vendorCode+a.lot).localeCompare(b.vendorCode+b.lot)).forEach(l=>{
     const t = totals(l);
     rows.push([l.vendorCode, vname(l), vshort(l), l.lot, l.date, l.mode==='flat'?'Flat':'Lot',
       l.mode==='flat' ? r2(l.flatCost).toFixed(2) : '', t.cost.toFixed(2), t.count, t.retail.toFixed(2),
-      t.retail ? t.pct.toFixed(1) : '', statusOf(l), l.finishedAt ? l.finishedAt.slice(0,10) : '']);
+      t.retail ? t.pct.toFixed(1) : '', statusOf(l), l.finishedAt ? l.finishedAt.slice(0,10) : '',
+      l.buy ? (l.buy.accepted ? 'Buy ('+(l.buy.accepted==='cash'?'Cash':'Credit')+')' : 'Buy (not accepted)') : 'Batch',
+      l.buy ? (l.buy.customer||'') : '']);
   });
   return toCSV(rows);
 }
@@ -562,9 +588,11 @@ window.addEventListener('resize', ()=>{ const t=$('.top'); if(t) document.docume
 
 /* ----- START BATCH ----- */
 let draft = null;
-function freshDraft(){
-  const code = (S.vendors[0]||{}).code;
-  return {vendorCode:code, lot: code ? (nextLotFor(code)||'') : '', date:today(), mode:'flat', flatCost:'', lotCost:''};
+function freshDraft(kind){
+  kind = kind || 'batch';
+  const walkin = S.vendors.find(v => v.short==='WI' || /walk/i.test(v.name));
+  const code = (kind==='buy' && walkin ? walkin : (S.vendors[0]||{})).code;
+  return {kind, customer:'', vendorCode:code, lot: code ? (nextLotFor(code)||'') : '', date:today(), mode:'flat', flatCost:'', lotCost:''};
 }
 const lotUsed = d => S.lots.some(l => l.vendorCode===d.vendorCode && l.lot===d.lot);
 function viewStart(){
@@ -572,8 +600,12 @@ function viewStart(){
   const d = draft;
   if(!S.vendors.length) return `<div class="card"><h2>Start a batch</h2><p>Add a vendor in Settings first.</p>
     <button class="btn primary" data-view="settings">Go to Settings</button></div>`;
+  const buy = d.kind === 'buy';
   return `<div class="card">
-    <h2>Start a batch</h2>
+    <div class="seg" style="margin-bottom:10px"><button data-kind="batch" class="${!buy?'on':''}">New batch</button><button data-kind="buy" class="${buy?'on':''}">Buy from customer</button></div>
+    <h2>${buy ? 'Buy from a customer' : 'Start a batch'}</h2>
+    ${buy ? `<div class="hint">Tap their items at your retail prices. You'll get a cash offer (${esc(S.settings.buyCash)}%) and a credit offer (${esc(S.settings.buyCredit)}%) at the end.</div>
+      <label>Customer name (optional)</label><input id="dCust" value="${esc(d.customer)}" placeholder="e.g. Jordan" autocomplete="off">` : ''}
     <label>Vendor</label>
     <div class="vendors">${S.vendors.map(v=>`<button class="vbtn ${v.code===d.vendorCode?'on':''}" data-vendor="${v.code}">
       <b>${esc(v.short)}</b><small>${esc(v.code)} · ${esc(v.name)}</small></button>`).join('')}</div>
@@ -582,13 +614,13 @@ function viewStart(){
       <div><label>Date</label><input id="dDate" type="date" value="${esc(d.date)}"></div>
     </div>
     <div class="hint" id="lotHint">${lotHint(d)}</div>
-    <label>Cost mode</label>
-    <div class="seg"><button data-mode="flat" class="${d.mode==='flat'?'on':''}">Flat per item</button><button data-mode="lot" class="${d.mode==='lot'?'on':''}">Total lot cost</button></div>
-    ${d.mode==='flat'
+    ${buy ? '' : `<label>Cost mode</label>
+    <div class="seg"><button data-mode="flat" class="${d.mode==='flat'?'on':''}">Flat per item</button><button data-mode="lot" class="${d.mode==='lot'?'on':''}">Total lot cost</button></div>`}
+    ${buy ? '' : d.mode==='flat'
       ? `<label>Unit cost (every item)</label><input id="dFlat" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 4.00" value="${esc(d.flatCost)}">`
       : `<label>Total lot cost</label><input id="dLotCost" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 350.00" value="${esc(d.lotCost)}">
          <div class="hint">Item cost = item price ÷ batch retail × lot cost. Updates live as you add, edit or remove items.</div>`}
-    <div style="margin-top:18px"><button class="btn primary block" id="startBtn">Start →</button></div>
+    <div style="margin-top:18px"><button class="btn primary block" id="startBtn">${buy ? 'Start buying →' : 'Start →'}</button></div>
   </div>`;
 }
 function lotHint(d){
@@ -603,28 +635,33 @@ function startBatch(){
   if(/^\d$/.test(d.lot)) d.lot = '0'+d.lot;
   if(!/^\d{2}$/.test(d.lot) || d.lot==='00') return toast('Lot must be 01–99');
   if(lotUsed(d)) return toast('Lot '+d.lot+' already used for '+v.short);
-  const cost = parseFloat(d.mode==='flat' ? d.flatCost : d.lotCost);
+  const buy = d.kind === 'buy';
+  const cost = buy ? 0 : parseFloat(d.mode==='flat' ? d.flatCost : d.lotCost);
   if(!(cost>=0)) return toast(d.mode==='flat' ? 'Enter the unit cost' : 'Enter the total lot cost');
-  const lot = {id:uid(), vendorCode:d.vendorCode, vendorName:v.name, vendorShort:v.short, lot:d.lot, date:d.date||today(), mode:d.mode,
-    flatCost: d.mode==='flat'?cost:0, lotCost: d.mode==='lot'?cost:0,
+  const mode = buy ? 'lot' : d.mode;
+  const lot = {id:uid(), vendorCode:d.vendorCode, vendorName:v.name, vendorShort:v.short, lot:d.lot, date:d.date||today(), mode,
+    flatCost: mode==='flat'?cost:0, lotCost: mode==='lot'?cost:0,
     items:[], nextSeq:1, last:null, status:'open', createdAt:new Date().toISOString(), finishedAt:null, exportedAt:null};
+  if(buy) lot.buy = {accepted:null, customer:(d.customer||'').trim()};
   S.lots.push(lot); S.activeId = lot.id; S.ui.cat = null; S.view='batch';
   draft = null; save(); render();
 }
 
 /* ----- TAP ----- */
 function viewTap(lot){
+  const buying = isBuying(lot);
+  const who = lot.buy && lot.buy.customer ? ' · '+esc(lot.buy.customer) : '';
   return `
-  <div class="stats">
+  <div class="stats" ${buying?'style="background:#eef3fa"':''}>
     <div class="stats-top">
-      <span><b>${esc(vshort(lot))} · Lot ${esc(lot.lot)}</b> ${esc(lot.date)}</span>
-      <button class="btn small" id="costBtn">${lot.mode==='flat' ? 'Flat '+money(lot.flatCost)+'/item' : 'Lot cost '+money(lot.lotCost)} ✎</button>
+      <span><b>${buying?'🛍 Buying'+who+' · ':''}${esc(vshort(lot))} · Lot ${esc(lot.lot)}</b> ${buying?'':esc(lot.date)}</span>
+      ${buying ? '' : `<button class="btn small" id="costBtn">${lot.buy ? (lot.buy.accepted==='cash'?'Bought cash ':'Bought credit ')+money(lot.lotCost) : lot.mode==='flat' ? 'Flat '+money(lot.flatCost)+'/item' : 'Lot cost '+money(lot.lotCost)} ✎</button>`}
     </div>
     <div class="nums">
       <div class="num"><small>Items</small><b id="sCount">0</b></div>
       <div class="num"><small>Retail</small><b id="sRetail">$0</b></div>
-      <div class="num"><small>Cost</small><b id="sCost">$0</b></div>
-      <div class="num"><small>Cost %</small><b id="sPct">–</b></div>
+      <div class="num"><small>${buying?'Cash '+esc(S.settings.buyCash)+'%':'Cost'}</small><b id="sCost">$0</b></div>
+      <div class="num"><small>${buying?'Credit '+esc(S.settings.buyCredit)+'%':'Cost %'}</small><b id="sPct">–</b></div>
     </div>
   </div>
   <div class="tapgrid"><div>
@@ -643,8 +680,16 @@ function viewTap(lot){
     </div>
   </div>
   <div class="side">
-    <div class="sect">Items, newest first · tap a row to edit</div>
+    <div class="sect">Items, newest first · ${buying ? 'tap a row to change the price or remove it' : 'tap a row to edit'}</div>
     <div id="list"></div>
+    ${buying ? `
+    <div class="card offer" style="margin-top:12px">
+      <div class="sect" style="margin-top:0">Offer for <span id="oCount">0</span> items · <span id="oRetail">$0</span> retail</div>
+      <button class="btn block offer-btn" id="takeCash"><span>💵 Cash ${esc(S.settings.buyCash)}%</span><b id="oCash">$0.00</b></button>
+      <button class="btn block offer-btn credit" id="takeCredit"><span>🎟 Store credit ${esc(S.settings.buyCredit)}%</span><b id="oCredit">$0.00</b></button>
+      <div class="hint">Customer keeping something or wants more for it? Tap it above to remove it or change its price; the offer updates.</div>
+      <button class="btn danger block" id="discardBtn" style="margin-top:10px">Customer passed · discard</button>
+    </div>` : `
     <button class="btn dark block" id="printBtn" style="margin-top:12px">🏷 Print labels</button>
     <div class="foot" style="margin-top:6px">
       <button class="btn" id="exportBtn">Square CSV</button>
@@ -652,16 +697,25 @@ function viewTap(lot){
       <button class="btn" id="newBtn">New batch</button>
       <button class="btn primary" id="finishBtn">Finish batch</button>
     </div>
-    <div style="margin-top:6px"><button class="btn danger block" id="discardBtn">Discard this batch</button></div>
+    <div style="margin-top:6px"><button class="btn danger block" id="discardBtn">Discard this batch</button></div>`}
   </div></div>`;
 }
 function renderTapDynamic(){
   const lot = active(); if(!lot || S.view!=='batch' || !$('#list')) return;
-  const t = totals(lot), costs = unitCosts(lot);
+  const t = totals(lot), costs = unitCosts(lot), buying = isBuying(lot);
   $('#sCount').textContent = t.count;
   $('#sRetail').textContent = money0(t.retail);
-  $('#sCost').textContent = money(t.cost);
-  $('#sPct').textContent = t.retail ? t.pct.toFixed(1)+'%' : '–';
+  if(buying){
+    const o = buyOffer(lot);
+    $('#sCost').textContent = money(o.cash);
+    $('#sPct').textContent = money(o.credit);
+    $('#oCount').textContent = t.count; $('#oRetail').textContent = money0(o.retail);
+    $('#oCash').textContent = money(o.cash); $('#oCredit').textContent = money(o.credit);
+    $('#takeCash').disabled = $('#takeCredit').disabled = !t.count;
+  } else {
+    $('#sCost').textContent = money(t.cost);
+    $('#sPct').textContent = t.retail ? t.pct.toFixed(1)+'%' : '–';
+  }
   $('#prices').classList.toggle('disabled', !S.ui.cat);
   $('#priceFor').textContent = S.ui.cat ? '→ ' + S.ui.cat + (S.ui.size ? ' · ' + S.ui.size : '') : '(pick a category)';
   const last = lot.last;
@@ -675,7 +729,7 @@ function renderTapDynamic(){
     const it = lot.items[i];
     html += `<button class="item" data-item="${it.id}"><span class="main"><span class="nm">${esc(itemName(lot,it))}</span>
       <span class="sub"><span class="mono">${sku(lot,it)}</span> · ${esc(it.cat)}${it.size?' · <b>'+esc(it.size)+'</b>':''}${it.printed?' · 🏷 printed':''}</span></span>
-      <span class="pr">${money0(it.price)}<small>cost ${money(costs[i])}</small></span></button>`;
+      <span class="pr">${money0(it.price)}<small>${buying ? 'pay '+money(costs[i]) : 'cost '+money(costs[i])}</small></span></button>`;
   }
   list.innerHTML = html;
 }
@@ -689,8 +743,8 @@ function viewLots(){
     ${rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Vendor</th><th>Lot</th><th>Date</th><th>Mode</th><th>Items</th><th>Retail</th><th>Cost</th><th>Cost %</th><th>Status</th></tr></thead><tbody>
     ${rows.map(l=>{ const t=totals(l); const st=statusOf(l);
       return `<tr data-lot="${l.id}" style="cursor:pointer"><td><b>${esc(vshort(l))}</b> <span class="mono">${esc(l.vendorCode)}</span></td><td class="mono"><b>${esc(l.lot)}</b></td><td>${esc(l.date)}</td>
-      <td>${l.mode==='flat'?'Flat':'Lot'}</td><td>${t.count}</td><td>${money0(t.retail)}</td><td>${money(t.cost)}</td><td>${t.retail?t.pct.toFixed(1)+'%':'–'}</td>
-      <td><span class="pill ${st==='Finished'?'done':st==='Open'?'open':''}">${st}</span>${l.sample?' <span class="pill">Sample</span>':''}</td></tr>`;}).join('')}
+      <td>${esc(modeLabel(l))}${l.buy&&l.buy.customer?'<br><small class="hint">'+esc(l.buy.customer)+'</small>':''}</td><td>${t.count}</td><td>${money0(t.retail)}</td><td>${money(t.cost)}</td><td>${t.retail?t.pct.toFixed(1)+'%':'–'}</td>
+      <td><span class="pill ${st==='Finished'?'done':(st==='Open'||st==='Buying')?'open':''}">${st}</span>${l.sample?' <span class="pill">Sample</span>':''}</td></tr>`;}).join('')}
     </tbody></table></div>` : '<div class="empty">No lots yet.</div>'}
   </div>`;
 }
@@ -699,7 +753,7 @@ function lotMenu(id){
   const isActive = l.id===S.activeId, t = totals(l);
   openModal(`<h2>${esc(vshort(l))} · Lot ${esc(l.lot)}</h2>
     <div class="hint">${esc(vname(l))} · ${esc(l.date)} · ${t.count} items · ${money0(t.retail)} retail · ${money(t.cost)} cost${t.retail?' ('+t.pct.toFixed(1)+'%)':''}<br>
-    ${l.mode==='flat'?'Flat '+money(l.flatCost)+'/item':'Lot cost '+money(l.lotCost)} · ${statusOf(l)}${l.exportedAt?' · last export '+new Date(l.exportedAt).toLocaleString():''}</div>
+    ${l.buy ? (l.buy.accepted ? 'Bought for '+money(l.lotCost)+' '+(l.buy.accepted==='cash'?'cash':'store credit') : 'Buy in progress (no offer accepted)')+(l.buy.customer?' from '+esc(l.buy.customer):'') : l.mode==='flat'?'Flat '+money(l.flatCost)+'/item':'Lot cost '+money(l.lotCost)} · ${statusOf(l)}${l.exportedAt?' · last export '+new Date(l.exportedAt).toLocaleString():''}</div>
     <div style="display:grid;gap:8px;margin-top:14px">
       <button class="btn primary" id="mExport" ${t.count?'':'disabled'}>Download Square CSV</button>
       <button class="btn dark" id="mPrint" ${t.count?'':'disabled'}>🏷 Print labels</button>
@@ -743,6 +797,13 @@ function viewSettings(){
     </div>
     <div class="hint">${h.length} columns ${S.settings.header?'saved':'(placeholder)'}. Columns the app fills in; every other column stays blank:</div>
     <ul class="maplist">${rep.map(r=>`<li>${r.cols.length?'✅':'❌'} <b>${esc(r.label)}</b>${r.cols.length?' → '+r.cols.map(c=>'<span class="mono">'+esc(c)+'</span>').join(', '):' <span class="warn">no matching column</span>'}</li>`).join('')}</ul>
+  </div>
+  <div class="card"><h2>Buy offers</h2>
+    <div class="hint">What you offer a customer, as a % of the retail prices you tap in.</div>
+    <div class="row">
+      <div><label>Cash %</label><input id="sBuyCash" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(S.settings.buyCash)}"></div>
+      <div><label>Store credit %</label><input id="sBuyCredit" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(S.settings.buyCredit)}"></div>
+    </div>
   </div>
   <div class="card"><h2>Try it</h2>
     <div class="hint">Loads a 5-item sample batch (Lot cost mode, $60) on the next unused TJ lot so you can test the flow. Delete it from the Lots log when you're done so the lot number frees up.</div>
@@ -847,7 +908,7 @@ function editItem(id){
       <div class="sect">Price</div>
       <div class="prices">${PRICES.map(p=>`<button class="price ${p===price?'sel-ring':''}" data-eprice="${p}">$${p}</button>`).join('')}<button class="price custom ${PRICES.includes(price)?'':'sel-ring'}" id="eCustom">${PRICES.includes(price)?'Custom':money0(price)}</button></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
-        <button class="btn danger" id="eDel">Delete item</button>
+        <button class="btn danger" id="eDel">${isBuying(lot)?'Customer keeping · remove':'Delete item'}</button>
         <button class="btn primary" id="eSave">Save</button>
       </div>
       <button class="btn block" data-close style="margin-top:8px">Cancel</button>`);
@@ -1072,6 +1133,10 @@ function bind(){
   // start
   $$('[data-vendor]').forEach(b=>b.onclick=()=>{ draft.vendorCode=b.dataset.vendor; draft.lot=nextLotFor(draft.vendorCode)||''; render(); });
   $$('[data-mode]').forEach(b=>b.onclick=()=>{ draft.mode=b.dataset.mode; render(); });
+  $$('[data-kind]').forEach(b=>b.onclick=()=>{ draft = freshDraft(b.dataset.kind); render(); });
+  if($('#dCust')) $('#dCust').oninput = e => { draft.customer = e.target.value; };
+  if($('#takeCash')) $('#takeCash').onclick = () => acceptBuy('cash');
+  if($('#takeCredit')) $('#takeCredit').onclick = () => acceptBuy('credit');
   const dLot = $('#dLot');
   if(dLot){
     dLot.oninput = e => { draft.lot = e.target.value.replace(/\D/g,'').slice(0,2); e.target.value = draft.lot; $('#lotHint').innerHTML = lotHint(draft); };
@@ -1145,6 +1210,8 @@ function bind(){
   };
   if($('#hdrClear')) $('#hdrClear').onclick = () => { if(confirm('Clear the saved header row?')){ S.settings.header=null; save(); render(); } };
   if($('#sampleBtn')) $('#sampleBtn').onclick = loadSample;
+  const pct = (id, key) => { if($(id)) $(id).onchange = e => { const n = parseFloat(e.target.value); if(n>=0 && n<=100){ S.settings[key]=n; save(); toast('Saved'); } else { e.target.value = S.settings[key]; toast('Enter 0–100'); } }; };
+  pct('#sBuyCash','buyCash'); pct('#sBuyCredit','buyCredit');
   if($('#backupBtn')) $('#backupBtn').onclick = () => download('VOM_Backup_'+today()+'.json', JSON.stringify(S,null,1), 'application/json');
   if($('#restoreBtn')) $('#restoreBtn').onclick = () => $('#restoreFile').click();
   if($('#restoreFile')) $('#restoreFile').onchange = e => {
