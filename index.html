@@ -102,7 +102,7 @@ h2{margin:4px 0 8px;font-size:20px}
 }
 
 /* modal */
-.scrim{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scrim{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(20,16,12,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;max-height:calc(100dvh - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 .sheet-act{position:sticky;top:-16px;z-index:3;background:var(--panel);margin:-16px -16px 6px;padding:16px 16px 10px;border-bottom:1px solid var(--line)}
 @media (min-width:700px){.scrim{align-items:center;padding:12px 0}.sheet{border-radius:18px;margin:auto}.sheet-act{border-radius:18px 18px 0 0}}
@@ -317,13 +317,13 @@ function labelHTML(tag, L, dims, style){
       `<div style="position:absolute;left:${(0.064*sx).toFixed(3)}in;right:${(0.10*sx).toFixed(3)}in;top:${(1.022*sy).toFixed(3)}in;height:${(0.019*f).toFixed(3)}in;background:#000"></div>`,
       size ? `<div class="l-size" style="${row(1.12, 0.13)}font-size:${(8.8*f).toFixed(2)}pt;font-weight:700">${esc(size)}</div>` : '',
       `<div class="l-price" style="${row(1.245, 0.16)}font-size:${fitPt(priceTxt, 12.6*f, 1.08*sx).toFixed(2)}pt;font-weight:700">${priceTxt}</div>`,
-      L.showBarcode ? `<div style="${row(1.50, 0.44)}">${barcodeSVG(tag.sku, 1.08*sx).replace('style="', 'style="height:100%;')}</div>` : '',
+      L.showBarcode ? `<div style="${row(1.50, 0.44)}">${barcodeSVG(tag.sku, 1.08*sx).replace('style="', 'style="height:100%;flex:none;')}</div>` : '',
       L.showSku ? `<div class="l-tagtxt" style="${row(1.965, 0.095)}font-size:${textPt.toFixed(2)}pt">${s}</div>` : '',
       date ? `<div class="l-tagtxt" style="${row(2.072, 0.095)}font-size:${textPt.toFixed(2)}pt">${date}</div>` : ''
     ].join('');
     // hole comes out at the bottom → turn the whole design upside down
     return `<div class="lbl tall2" style="width:${w}in;height:${h}in;padding:0;position:relative;${style||''}">
-      <div style="position:absolute;inset:0;${L.holeBottom?'transform:rotate(180deg);':''}">${parts}</div></div>`;
+      <div style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;${L.holeBottom?'transform:rotate(180deg);':''}">${parts}</div></div>`;
   }
   // ---- wide label: logo + size on top, price, barcode ----
   const meta = Math.max(6, Math.min(11, h*7.5));
