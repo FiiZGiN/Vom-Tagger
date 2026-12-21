@@ -152,10 +152,27 @@ th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04
 .roll{break-after:page;page-break-after:always}
 .preview{background:#e6dccb;border-radius:12px;padding:10px;overflow-x:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
 .preview .lbl{box-shadow:0 0 0 1px #9b8f7c}
+/* print preview screen */
+body.printing .app{display:none}
+body.printing #printArea{display:block}
+#printBar{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--ink);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#printBar .pb-row{display:flex;gap:8px;align-items:center;max-width:900px;margin:0 auto}
+#printBar .pb-title{flex:1;text-align:center;font-weight:800}
+#printBar .btn{min-width:110px}
+#printBar .btn:not(.primary):not(.dark){background:#3a342c;color:#fff}
+#printBar .pb-note{max-width:900px;margin:8px auto 0;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center}
+#printBar .pb-tip{color:#cfc6b8;font-size:12px}
+#printBar a.btn{text-decoration:none}
+@media screen{
+  body.printing{background:#8f8576}
+  body.printing #printArea{padding:150px 10px 30px;text-align:center}
+  body.printing .roll{display:inline-block;margin:6px;vertical-align:top;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  body.printing .pg{background:#fff;margin:0 auto 16px;box-shadow:0 2px 8px rgba(0,0,0,.35);zoom:.42}
+}
 @media print{
   html,body{background:#fff!important;margin:0!important;padding:0!important}
-  .app,#toast,#modal,#saveBanner{display:none!important}
-  #printArea{display:block}
+  .app,#toast,#modal,#saveBanner,#printBar{display:none!important}
+  #printArea{display:block;padding:0!important}
 }
 </style>
 <style id="pageStyle"></style>
@@ -268,10 +285,12 @@ function logoSrc(L){
 // Shrink the price font if the text would be wider than the label
 function fitPt(text, basePt, widthIn){ return Math.min(basePt, (widthIn*72) / (String(text).length*0.62)); }
 
-function labelHTML(lot, it, L, dims, style){
-  const w = dims.w, h = dims.h, s = sku(lot,it), inner = w - 0.16;
-  const size = (L.showSize && it.size) ? it.size : '';
-  const priceTxt = money0(it.price);
+// tag = {sku, price, size}
+const tagOf = (lot, it) => ({sku: sku(lot,it), price: it.price, size: it.size || null});
+function labelHTML(tag, L, dims, style){
+  const w = dims.w, h = dims.h, s = esc(tag.sku), inner = w - 0.16;
+  const size = (L.showSize && tag.size) ? tag.size : '';
+  const priceTxt = money0(+tag.price);
   const skuDiv = pt => L.showSku ? `<div class="l-sku" style="font-size:${pt}pt">${s}</div>` : '';
   const logo = (hIn, wIn) => L.showLogo ? `<img class="l-logo" alt="" src="${logoSrc(L)}" style="height:${hIn}in;max-width:${wIn}in">` : '';
 
@@ -868,7 +887,7 @@ function printDialog(lot){
       <label class="check" style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;margin:0"><input type="checkbox" id="pBc" ${L.showBarcode?'checked':''}> Barcode (scans in Square)</label>
       <label class="check" style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;margin:0"><input type="checkbox" id="pSku" ${L.showSku?'checked':''}> SKU number</label>
       <label>Preview (actual size)</label>
-      <div class="preview">${labelHTML(lot, sample, L, dims)}</div>
+      <div class="preview">${labelHTML(tagOf(lot, sample), L, dims)}</div>
       <div class="hint">${sel.labels.length} label${sel.labels.length===1?'':'s'}${sheet ? ' · '+pages+' sheet'+(pages===1?'':'s') : ''}.
         Print at <b>100% / Actual size</b> with margins set to <b>None</b>.${sheet?'':' Pick your label size as the paper size in the print dialog'+(dims.hole?' (1.25 × 2.25 in, portrait).':'.')}</div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px">
@@ -912,41 +931,102 @@ function printDialog(lot){
   };
   draw();
 }
-function doPrint(lot, sel){
-  const L = S.labels, dims = presetDims(L);
+/* Builds the tags into #printArea and sets the @page size. */
+function buildPrintArea(tags, L){
+  const dims = presetDims(L);
   let html = '';
   if(dims.type==='sheet'){
-    const per = dims.cols*dims.rows, cells = Array(+L.skip||0).fill(null).concat(sel.labels);
+    const per = dims.cols*dims.rows, cells = Array(+L.skip||0).fill(null).concat(tags);
     for(let p=0; p<cells.length; p+=per){
       html += '<div class="pg">';
-      cells.slice(p, p+per).forEach((it, i) => {
-        if(!it) return;
+      cells.slice(p, p+per).forEach((t, i) => {
+        if(!t) return;
         const r = Math.floor(i/dims.cols), c = i % dims.cols;
         const x = dims.left + c*(dims.w+dims.gapX), y = dims.top + r*(dims.h+dims.gapY);
-        html += labelHTML(lot, it, L, dims, `left:${x}in;top:${y}in;`);
+        html += labelHTML(t, L, dims, `left:${x}in;top:${y}in;`);
       });
       html += '</div>';
     }
     $('#pageStyle').textContent = '@page{size:8.5in 11in;margin:0}';
   } else {
-    html = sel.labels.map(it => `<div class="roll">${labelHTML(lot, it, L, dims)}</div>`).join('');
+    html = tags.map(t => `<div class="roll">${labelHTML(t, L, dims)}</div>`).join('');
     $('#pageStyle').textContent = `@page{size:${dims.w}in ${dims.h}in;margin:0}`;
   }
   $('#printArea').innerHTML = html;
+}
+const isStandalone = () => window.navigator.standalone === true ||
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+/* Encode a print job into a link so Safari (which has its own storage) can print it. */
+function printJobURL(tags, L){
+  const keep = ['preset','customW','customH','showLogo','showSize','showBarcode','showSku','holeBottom','skip'];
+  const job = {L: Object.fromEntries(keep.map(k=>[k, L[k]])), t: tags.map(t=>[t.sku, t.price, t.size||''])};
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(job))));
+  return location.origin + location.pathname + '#print=' + b64;
+}
+
+/* Full-screen print preview. The Print button calls window.print() straight from the tap,
+   which browsers require. Items are only marked printed when you say so. */
+function openPrintView(opts){
+  const {tags, L, onMark, markCount, fromLink} = opts;
+  buildPrintArea(tags, L);
   closeModal();
+  document.body.classList.add('printing');
+  window.scrollTo(0,0);
+  const bar = document.createElement('div');
+  bar.id = 'printBar';
+  const standalone = isStandalone();
+  bar.innerHTML = `
+    <div class="pb-row">
+      <button class="btn" id="pvClose">✕ ${fromLink?'Done':'Close'}</button>
+      <div class="pb-title">${tags.length} tag${tags.length===1?'':'s'}</div>
+      <button class="btn primary" id="pvPrint">🖨 Print</button>
+    </div>
+    ${standalone ? `<div class="pb-note">The Home Screen app can't always print. If nothing opens, use
+      <a class="btn small dark" id="pvSafari" href="${printJobURL(tags, L)}" target="_blank" rel="noopener">Open in Safari</a></div>` : ''}
+    <div class="pb-note" id="pvAfter" style="display:none">
+      ${onMark ? `Did they print OK? <button class="btn small primary" id="pvMark">✓ Mark ${markCount} printed</button>` : 'No print window? In Safari tap <b>Share → Print</b>.'}
+    </div>
+    <div class="pb-note pb-tip">Print at 100% / Actual size, margins None${presetDims(L).type==='roll' ? ', paper size '+presetDims(L).w+' × '+presetDims(L).h+' in' : ''}.</div>`;
+  document.body.appendChild(bar);
+  const close = () => {
+    document.body.classList.remove('printing'); bar.remove(); $('#printArea').innerHTML = '';
+    if(fromLink){ history.replaceState(null, '', location.pathname); }
+    render();
+  };
+  $('#pvClose').onclick = close;
+  $('#pvPrint').onclick = () => {
+    window.print();                                   // must run directly inside the tap
+    $('#pvAfter').style.display = '';
+  };
+  if($('#pvMark')) $('#pvMark').onclick = () => { onMark(); close(); };
+}
+
+function doPrint(lot, sel){
+  const L = S.labels;
   const ids = sel.items.filter(i=>!i.printed).map(i=>i.id);
-  // wait until every logo image is ready so no tag prints without it
-  const imgs = [...$('#printArea').querySelectorAll('img')];
-  Promise.all(imgs.map(im => im.decode ? im.decode().catch(()=>{}) : Promise.resolve()))
-  .then(() => new Promise(r => setTimeout(r, 60))).then(() => {
-    window.print();
-    ids.forEach(id => { const it = lot.items.find(i=>i.id===id); if(it) it.printed = true; });
-    save();
-    toast('Marked '+ids.length+' item'+(ids.length===1?'':'s')+' as printed', ids.length ? () => {
-      ids.forEach(id => { const it = lot.items.find(i=>i.id===id); if(it) it.printed = false; }); save(); renderTapDynamic();
-    } : null);
-    renderTapDynamic();
+  openPrintView({
+    tags: sel.labels.map(it => tagOf(lot, it)), L,
+    markCount: ids.length,
+    onMark: ids.length ? () => {
+      ids.forEach(id => { const it = lot.items.find(i=>i.id===id); if(it) it.printed = true; });
+      save(); toast('Marked '+ids.length+' item'+(ids.length===1?'':'s')+' as printed', () => {
+        ids.forEach(id => { const it = lot.items.find(i=>i.id===id); if(it) it.printed = false; }); save(); renderTapDynamic();
+      });
+    } : null
   });
+}
+
+/* Opened from an "Open in Safari" link: print just those tags. */
+function printFromLink(){
+  try{
+    const job = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
+    const L = Object.assign({}, DEFAULT_STATE().labels, job.L || {}, {logoData: S.labels.logoData});
+    const tags = (job.t||[]).map(([s,p,z]) => ({sku:String(s), price:+p, size:z||null}));
+    if(!tags.length) throw new Error('no tags');
+    openPrintView({tags, L, fromLink:true});
+    return true;
+  }catch(e){ history.replaceState(null, '', location.pathname); return false; }
 }
 
 function editCost(){
@@ -1071,6 +1151,9 @@ function bind(){
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(); });
 window.VOM = { buildSquareCSV, buildLabelsCSV, buildLotsCSV, state: () => S }; // for testing in the console
 render();
+if(location.hash.startsWith('#print=')) printFromLink();
+// warm up the logo so it's ready by the time Print is tapped
+(() => { const im = new Image(); im.src = logoSrc(S.labels); })();
 })();
 </script>
 </body>
