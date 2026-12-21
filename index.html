@@ -102,9 +102,10 @@ h2{margin:4px 0 8px;font-size:20px}
 }
 
 /* modal */
-.scrim{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
-@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.scrim{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;max-height:calc(100dvh - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.sheet-act{position:sticky;top:-16px;z-index:3;background:var(--panel);margin:-16px -16px 6px;padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+@media (min-width:700px){.scrim{align-items:center;padding:12px 0}.sheet{border-radius:18px;margin:auto}.sheet-act{border-radius:18px 18px 0 0}}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .pad button{min-height:64px;border-radius:12px;background:#e6dccb;font-size:26px;font-weight:700}
 .pad .go{background:var(--accent);color:#fff;font-size:20px}
@@ -941,7 +942,13 @@ function printDialog(lot){
     const sheet = dims.type==='sheet', perPage = sheet ? dims.cols*dims.rows : 1;
     const pages = sheet ? Math.ceil((sel.labels.length + (+L.skip||0)) / perPage) : sel.labels.length;
     const sample = (sel.items[0] || lot.items[lot.items.length-1]);
-    openModal(`<h2>Print labels · ${esc(vshort(lot))} Lot ${esc(lot.lot)}</h2>
+    openModal(`<div class="sheet-act">
+        <h2 style="margin:0 0 8px">Print labels · ${esc(vshort(lot))} Lot ${esc(lot.lot)}</h2>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+          <button class="btn" data-close>Cancel</button>
+          <button class="btn primary" id="pGo" ${sel.labels.length?'':'disabled'}>🖨 Print ${sel.labels.length}</button>
+        </div>
+      </div>
       <label>Label type</label>
       <select id="pPreset">${Object.keys(LABEL_PRESETS).map(k=>`<option value="${k}" ${k===L.preset?'selected':''}>${esc(LABEL_PRESETS[k].name)}</option>`).join('')}</select>
       ${L.preset==='custom' ? `<div class="row"><div><label>Width (in)</label><input id="pW" type="number" inputmode="decimal" step="0.05" value="${esc(L.customW)}"></div>
@@ -966,10 +973,7 @@ function printDialog(lot){
       <div class="preview">${labelHTML(tagOf(lot, sample), L, dims)}</div>
       <div class="hint">${sel.labels.length} label${sel.labels.length===1?'':'s'}${sheet ? ' · '+pages+' sheet'+(pages===1?'':'s') : ''}.
         Print at <b>100% / Actual size</b> with margins set to <b>None</b>.${sheet?'':' Pick your label size as the paper size in the print dialog'+(dims.hole?' (1.25 × 2.25 in, portrait).':'.')}</div>
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px">
-        <button class="btn" data-close>Cancel</button>
-        <button class="btn primary" id="pGo" ${sel.labels.length?'':'disabled'}>Print ${sel.labels.length}</button>
-      </div>`);
+      `);
     const upd = fn => () => { fn(); save(); draw(); };
     $('#pPreset').onchange = e => { L.preset = e.target.value; L.skip = 0; save(); draw(); };
     if($('#pW')) $('#pW').onchange = e => { L.customW = +e.target.value || 2; save(); draw(); };
