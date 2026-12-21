@@ -146,6 +146,9 @@ th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04
 .lbl.tall .l-size{border:2px solid #000;border-radius:4px;padding:2px 6px;margin-top:4px}
 .lbl.tall .l-price{margin-top:4px}
 .lbl.tall .l-bc{width:100%}
+.lbl.tall2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.lbl.tall2 .l-tagtxt{font-weight:400;letter-spacing:.09em;line-height:1;white-space:nowrap}
+.lbl.tall2 .l-price,.lbl.tall2 .l-size{line-height:1;white-space:nowrap}
 .pg{width:8.5in;height:11in;position:relative;overflow:hidden;break-after:page;page-break-after:always}
 .pg:last-child,.roll:last-child{break-after:auto;page-break-after:auto}
 .pg .lbl{position:absolute}
@@ -209,7 +212,7 @@ const DEFAULT_STATE = () => ({
   settings: { header: null },   // array of column names pasted from Square
   ui: { cat: null, size: null, repeatN: 2 },
   labels: { v:2, preset:'zebra125x225', customW:2, customH:1, logoData:null,
-    showLogo:true, showSize:true, showBarcode:true, showSku:true, holeBottom:false, copies:1, skip:0, which:'new' }
+    showLogo:true, showSize:true, showBarcode:true, showSku:true, showDate:true, holeBottom:false, copies:1, skip:0, which:'new' }
 });
 function mergeState(d){
   const base = DEFAULT_STATE();
@@ -286,25 +289,36 @@ function logoSrc(L){
 function fitPt(text, basePt, widthIn){ return Math.min(basePt, (widthIn*72) / (String(text).length*0.62)); }
 
 // tag = {sku, price, size}
-const tagOf = (lot, it) => ({sku: sku(lot,it), price: it.price, size: it.size || null});
+const usDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m ? m[2]+'/'+m[3]+'/'+m[1] : (d||''); };
+const tagOf = (lot, it) => ({sku: sku(lot,it), price: it.price, size: it.size || null, date: usDate(lot.date)});
+const tagPrice = p => '$' + (+p).toFixed(2);   // tags always show cents
 function labelHTML(tag, L, dims, style){
   const w = dims.w, h = dims.h, s = esc(tag.sku), inner = w - 0.16;
   const size = (L.showSize && tag.size) ? tag.size : '';
-  const priceTxt = money0(+tag.price);
-  const skuDiv = pt => L.showSku ? `<div class="l-sku" style="font-size:${pt}pt">${s}</div>` : '';
+  const priceTxt = tagPrice(tag.price);
+  const date = (L.showDate && tag.date) ? esc(tag.date) : '';
+  const skuDiv = pt => (L.showSku || date) ? `<div class="l-sku" style="font-size:${pt}pt">${L.showSku?s:''}${L.showSku&&date?'<br>':''}${date}</div>` : '';
   const logo = (hIn, wIn) => L.showLogo ? `<img class="l-logo" alt="" src="${logoSrc(L)}" style="height:${hIn}in;max-width:${wIn}in">` : '';
 
-  if(h > w){   // ---- tall hang tag: logo / price / size / barcode, hole kept clear ----
-    const hole = dims.hole || 0.08;
-    const pad = L.holeBottom ? `padding:.08in .06in ${hole}in` : `padding:${hole}in .06in .08in`;
-    const pricePt = fitPt(priceTxt, w*26, inner);
-    const bc = L.showBarcode ? `<div class="l-bc" style="max-height:${(h*0.27).toFixed(2)}in">${barcodeSVG(s, w-0.06)}${skuDiv(6.5)}</div>`
-             : `<div style="flex:1"></div>${skuDiv(8)}`;
-    return `<div class="lbl tall" style="width:${w}in;height:${h}in;${pad};${style||''}">
-      ${logo(Math.min(0.4, h*0.17), inner)}
-      <div class="l-price" style="font-size:${pricePt}pt">${priceTxt}</div>
-      ${size ? `<div class="l-size" style="font-size:${Math.min(18, w*12)}pt">${esc(size)}</div>` : ''}
-      ${bc}</div>`;
+  if(h > w){
+    /* ---- tall hang tag, laid out from the VOM Canva design (1.25 × 2.25 in):
+       hole · logo · rule · size · price · barcode · SKU · date.
+       Positions are in design inches and scale for other tall sizes. ---- */
+    const sx = w/1.25, sy = h/2.25, f = Math.min(sx, sy);
+    const row = (top, height, extra) => `position:absolute;left:0;right:0;top:${(top*sy).toFixed(3)}in;height:${(height*sy).toFixed(3)}in;display:flex;align-items:center;justify-content:center;${extra||''}`;
+    const textPt = 7.2*f;
+    const parts = [
+      L.showLogo ? `<div style="${row(0.74, 0.24)}"><img class="l-logo" alt="" src="${logoSrc(L)}" style="height:${(0.22*f).toFixed(3)}in;max-width:${(1.0*sx).toFixed(3)}in"></div>` : '',
+      `<div style="position:absolute;left:${(0.064*sx).toFixed(3)}in;right:${(0.10*sx).toFixed(3)}in;top:${(1.022*sy).toFixed(3)}in;height:${(0.019*f).toFixed(3)}in;background:#000"></div>`,
+      size ? `<div class="l-size" style="${row(1.12, 0.13)}font-size:${(8.8*f).toFixed(2)}pt;font-weight:700">${esc(size)}</div>` : '',
+      `<div class="l-price" style="${row(1.245, 0.16)}font-size:${fitPt(priceTxt, 12.6*f, 1.08*sx).toFixed(2)}pt;font-weight:700">${priceTxt}</div>`,
+      L.showBarcode ? `<div style="${row(1.50, 0.44)}">${barcodeSVG(tag.sku, 1.08*sx).replace('style="', 'style="height:100%;')}</div>` : '',
+      L.showSku ? `<div class="l-tagtxt" style="${row(1.965, 0.095)}font-size:${textPt.toFixed(2)}pt">${s}</div>` : '',
+      date ? `<div class="l-tagtxt" style="${row(2.072, 0.095)}font-size:${textPt.toFixed(2)}pt">${date}</div>` : ''
+    ].join('');
+    // hole comes out at the bottom → turn the whole design upside down
+    return `<div class="lbl tall2" style="width:${w}in;height:${h}in;padding:0;position:relative;${style||''}">
+      <div style="position:absolute;inset:0;${L.holeBottom?'transform:rotate(180deg);':''}">${parts}</div></div>`;
   }
   // ---- wide label: logo + size on top, price, barcode ----
   const meta = Math.max(6, Math.min(11, h*7.5));
@@ -886,6 +900,7 @@ function printDialog(lot){
       ${dims.hole ? `<label class="check" style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;margin:0"><input type="checkbox" id="pHole" ${L.holeBottom?'checked':''}> Punch hole comes out at the bottom</label>` : ''}
       <label class="check" style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;margin:0"><input type="checkbox" id="pBc" ${L.showBarcode?'checked':''}> Barcode (scans in Square)</label>
       <label class="check" style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;margin:0"><input type="checkbox" id="pSku" ${L.showSku?'checked':''}> SKU number</label>
+      <label class="check" style="text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;margin:0"><input type="checkbox" id="pDate" ${L.showDate?'checked':''}> Batch date</label>
       <label>Preview (actual size)</label>
       <div class="preview">${labelHTML(tagOf(lot, sample), L, dims)}</div>
       <div class="hint">${sel.labels.length} label${sel.labels.length===1?'':'s'}${sheet ? ' · '+pages+' sheet'+(pages===1?'':'s') : ''}.
@@ -927,6 +942,7 @@ function printDialog(lot){
     };
     $('#pBc').onchange  = upd(()=>{ L.showBarcode = $('#pBc').checked; });
     $('#pSku').onchange = upd(()=>{ L.showSku = $('#pSku').checked; });
+    $('#pDate').onchange = upd(()=>{ L.showDate = $('#pDate').checked; });
     $('#pGo').onclick = () => doPrint(lot, sel);
   };
   draw();
@@ -959,8 +975,8 @@ const isStandalone = () => window.navigator.standalone === true ||
 
 /* Encode a print job into a link so Safari (which has its own storage) can print it. */
 function printJobURL(tags, L){
-  const keep = ['preset','customW','customH','showLogo','showSize','showBarcode','showSku','holeBottom','skip'];
-  const job = {L: Object.fromEntries(keep.map(k=>[k, L[k]])), t: tags.map(t=>[t.sku, t.price, t.size||''])};
+  const keep = ['preset','customW','customH','showLogo','showSize','showBarcode','showSku','showDate','holeBottom','skip'];
+  const job = {L: Object.fromEntries(keep.map(k=>[k, L[k]])), t: tags.map(t=>[t.sku, t.price, t.size||'', t.date||''])};
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(job))));
   return location.origin + location.pathname + '#print=' + b64;
 }
@@ -1022,7 +1038,7 @@ function printFromLink(){
   try{
     const job = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
     const L = Object.assign({}, DEFAULT_STATE().labels, job.L || {}, {logoData: S.labels.logoData});
-    const tags = (job.t||[]).map(([s,p,z]) => ({sku:String(s), price:+p, size:z||null}));
+    const tags = (job.t||[]).map(([s,p,z,d]) => ({sku:String(s), price:+p, size:z||null, date:d||''}));
     if(!tags.length) throw new Error('no tags');
     openPrintView({tags, L, fromLink:true});
     return true;
@@ -1149,7 +1165,7 @@ function bind(){
 }
 
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(); });
-window.VOM = { buildSquareCSV, buildLabelsCSV, buildLotsCSV, state: () => S }; // for testing in the console
+window.VOM = { buildSquareCSV, buildLabelsCSV, buildLotsCSV, labelHTML, presetDims, state: () => S }; // for testing in the console
 render();
 if(location.hash.startsWith('#print=')) printFromLink();
 // warm up the logo so it's ready by the time Print is tapped
